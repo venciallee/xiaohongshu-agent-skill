@@ -66,6 +66,18 @@ function Install-Prebuilt {
   $tag = $Version
   if (-not $tag) {
     try {
+      $req = [System.Net.HttpWebRequest]::Create("https://github.com/$Repo/releases/latest")
+      $req.AllowAutoRedirect = $false
+      $resp = $req.GetResponse()
+      $loc = $resp.Headers["Location"]
+      $resp.Close()
+      if ($loc -and $loc -match "/tag/([^/?#]+)$") {
+        $tag = $Matches[1]
+      }
+    } catch { }
+  }
+  if (-not $tag) {
+    try {
       $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" -UseBasicParsing
       $tag = $rel.tag_name
     } catch {
