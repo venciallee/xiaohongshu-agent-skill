@@ -1,7 +1,7 @@
 {
   "name": "xiaohongshu-agent",
   "description": "给任何小红书图文账号用的 12 个 skill + Go 本地工具 xhs：读者分析、对标、选题池、写笔记、去 AI 腔、发布前检查、卡片出图、数据记录、复盘、实验账本、目标轨迹、评论私信整理。状态全在本地文件里，可以手动用，也可以交给任意编排器跑成 loop。只写不发：发布永远由用户在 App 里手动完成。",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": {
     "name": "venciallee",
     "url": "https://github.com/venciallee"

@@ -226,3 +226,43 @@ func TestFormulaExamplesSelfClassify(t *testing.T) {
 		}
 	}
 }
+
+func TestExampleDemos(t *testing.T) {
+	lex := loadLexicon()
+	aiBytes, err := os.ReadFile("../examples/ai-draft.sample.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	humanBytes, err := os.ReadFile("../examples/human-draft.sample.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	aiRes := runDetect(string(aiBytes), lex)
+	humanRes := runDetect(string(humanBytes), lex)
+	if aiRes.Verdict != "FLAGGED" {
+		t.Errorf("ai-draft verdict = %s (%.1f), want FLAGGED", aiRes.Verdict, aiRes.Overall)
+	}
+	if humanRes.Verdict != "PASS" {
+		t.Errorf("human-draft verdict = %s (%.1f), want PASS", humanRes.Verdict, humanRes.Overall)
+	}
+
+	titleBytes, err := os.ReadFile("../examples/titles.sample.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tb, p, h := loadTitles(), loadPlatform(), loadHouse()
+	kws := []string{"Claude Code", "CLAUDE.md", "AI编程"}
+	var strong, vetoed int
+	for _, line := range strings.Split(strings.TrimSpace(string(titleBytes)), "\n") {
+		r := scoreTitle(line, false, kws, tb, p, h)
+		if r.Grade == "强" {
+			strong++
+		}
+		if len(r.Dealbreaker) > 0 {
+			vetoed++
+		}
+	}
+	if strong == 0 || vetoed == 0 {
+		t.Errorf("titles.sample.txt should have both strong (%d) and vetoed (%d) examples", strong, vetoed)
+	}
+}

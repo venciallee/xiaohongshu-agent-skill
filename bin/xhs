@@ -1,11 +1,33 @@
 #!/usr/bin/env bash
-# xhs 的启动器：第一次运行（或源码有改动）时自动 go build，之后直接执行。
-# 想全局可用：cd tool && go install .   （装到 $(go env GOPATH)/bin/xhs）
+# xhs 的启动器：
+# - 本机有 Go 时，第一次运行（或源码有改动）自动编译到 tool/.bin/xhs；
+# - 本机没有 Go 时，优先使用已存在的预编译二进制（tool/.bin/xhs 或 ~/.local/bin/xhs）。
 set -euo pipefail
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BIN="$DIR/tool/.bin/xhs"
-if [ ! -x "$BIN" ] || [ -n "$(find "$DIR/tool" \( -name '*.go' -o -name '*.json' \) -newer "$BIN" -print -quit)" ]; then
-  command -v go >/dev/null 2>&1 || { echo "需要 Go 1.22+ 来编译 xhs：https://go.dev/dl/" >&2; exit 2; }
-  (cd "$DIR/tool" && go build -o .bin/xhs .) >&2
+
+if command -v go >/dev/null 2>&1; then
+  if [ ! -x "$BIN" ] || [ -n "$(find "$DIR/tool" \( -name '*.go' -o -name '*.json' \) -newer "$BIN" -print -quit)" ]; then
+    (cd "$DIR/tool" && go build -o .bin/xhs .) >&2
+  fi
+  exec "$BIN" "$@"
 fi
-exec "$BIN" "$@"
+
+if [ -x "$BIN" ]; then
+  exec "$BIN" "$@"
+fi
+
+for cand in "$HOME/.local/bin/xhs" "$(command -v xhs 2>/dev/null || true)"; do
+  if [ -n "$cand" ] && [ -x "$cand" ] && [ "$cand" != "$SELF" ]; then
+    exec "$cand" "$@"
+  fi
+done
+
+cat >&2 <<'EOF'
+未找到 xhs 二进制，且本机未安装 Go 1.22+。
+任选一种方式安装：
+  1. 免装 Go，下载预编译二进制：./install.sh --bin-only
+  2. 安装 Go 1.22+ 后重跑：https://go.dev/dl/
+EOF
+exit 2

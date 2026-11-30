@@ -41,7 +41,7 @@ import (
 //go:embed data/*
 var embedded embed.FS
 
-const version = "1.1.0"
+var version = "1.2.0"
 
 func usage() {
 	fmt.Fprint(os.Stderr, `xhs `+version+` - 小红书图文的本地工具（不联网、不发布）

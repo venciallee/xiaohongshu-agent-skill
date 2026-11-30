@@ -32,7 +32,7 @@ xhs check post.json                                 # 发布前检查
 xhs cards post.json --render                        # 出卡片图（见 xhs-cards）
 ```
 
-找不到 `xhs` 命令：用 pack 里的 `bin/xhs`（第一次运行会自动编译），或者按 README 装一次。**不要因为工具跑不起来就凭感觉判断字数和风险词。**
+找不到 `xhs` 命令：用 pack 里的 `bin/xhs`，或跑 `install.sh --bin-only`（免装 Go）装一次。**不要因为工具跑不起来就凭感觉判断字数和风险词。**
 
 ## 开工前
 
