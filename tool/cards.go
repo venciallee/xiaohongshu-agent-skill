@@ -33,10 +33,10 @@ const cardTemplate = `<!DOCTYPE html>
   .handle { position: absolute; bottom: 60px; left: 96px; font-size: 28px; color: {{muted}}; font-weight: 500; }
   .fit { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
   .fit { justify-content: center; padding-bottom: 60px; }
-  .big { font-weight: 900; line-height: 1.16; letter-spacing: 2px; text-wrap: balance; word-break: break-all; }
-  .sub { margin-top: 64px; font-size: 54px; font-weight: 500; line-height: 1.45; color: {{ink}}; text-wrap: balance; }
+  .big { font-weight: 900; line-height: 1.16; letter-spacing: 2px; white-space: pre-wrap; text-wrap: balance; word-break: break-all; }
+  .sub { margin-top: 64px; font-size: 54px; font-weight: 500; line-height: 1.45; color: {{ink}}; white-space: pre-wrap; text-wrap: balance; }
   .rule { width: 120px; height: 14px; background: {{accent}}; margin-bottom: 64px; }
-  .head { font-size: 88px; font-weight: 900; line-height: 1.22; margin-bottom: 64px; letter-spacing: 1px; text-wrap: balance; }
+  .head { font-size: 88px; font-weight: 900; line-height: 1.22; margin-bottom: 64px; letter-spacing: 1px; white-space: pre-wrap; text-wrap: balance; }
   .text { font-size: 56px; font-weight: 500; line-height: 1.6; white-space: pre-wrap; text-wrap: pretty; }
   .code { margin-top: 48px; background: {{codebg}}; padding: 44px 48px; font-family: {{mono}}; font-size: 42px; line-height: 1.6; white-space: pre-wrap; word-break: break-all; border-left: 10px solid {{accent}}; }
   .note { margin-top: 40px; font-size: 38px; color: {{muted}}; line-height: 1.5; }

@@ -181,7 +181,14 @@ ensure_source_dir() {
 }
 
 resolve_latest_tag() {
-  local json tag
+  local loc tag json
+  if command -v curl >/dev/null 2>&1; then
+    loc="$(curl -fsSI "https://github.com/${REPO}/releases/latest" 2>/dev/null | tr -d '\r' | sed -n 's/^[Ll]ocation:[[:space:]]*//p' | tail -n 1)"
+    tag="${loc##*/}"
+    case "$tag" in
+      v*|[0-9]*) printf '%s' "$tag"; return 0 ;;
+    esac
+  fi
   json="$(fetch_text "https://api.github.com/repos/${REPO}/releases/latest" 2>/dev/null || true)"
   tag="$(printf '%s\n' "$json" | sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
   printf '%s' "$tag"
