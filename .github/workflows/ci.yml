@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+          cache-dependency-path: tool/go.mod
+
+      - name: Check Go formatting
+        working-directory: tool
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "以下文件未按 gofmt 格式化："
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Vet and test Go tool
+        working-directory: tool
+        run: |
+          go vet ./...
+          go test -race -v ./...
+
+      - name: Check shell scripts
+        run: |
+          bash -n bin/xhs
+          bash -n install.sh
+
+      - name: Validate JSON and SKILL.md metadata
+        run: |
+          python3 - <<'PY'
+          import glob, json, pathlib, sys
+
+          json_files = [
+              ".claude-plugin/plugin.json",
+              ".claude-plugin/marketplace.json",
+              "skills/xhs-profile/rubric.json",
+              "examples/bad-post.json",
+              "examples/sample-post/post.json",
+              *glob.glob("tool/data/*.json"),
+              *glob.glob("packs/*/*.json"),
+          ]
+          for p in sorted(set(json_files)):
+              with open(p, encoding="utf-8") as f:
+                  json.load(f)
+
+          skills = sorted(glob.glob("skills/xhs-*/SKILL.md"))
+          if not skills:
+              sys.exit("no skills found")
+          for p in skills:
+              text = pathlib.Path(p).read_text(encoding="utf-8")
+              if not text.startswith("---\n"):
+                  sys.exit(f"{p}: missing YAML frontmatter")
+              fm = text.split("\n---\n", 1)[0]
+              if "name:" not in fm or "description:" not in fm:
+                  sys.exit(f"{p}: frontmatter missing name or description")
+          print(f"Validated {len(json_files)} JSON files and {len(skills)} skills.")
+          PY

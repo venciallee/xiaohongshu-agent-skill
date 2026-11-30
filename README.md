@@ -1,6 +1,8 @@
 # 小红书 agent skill
 
-给任何小红书图文账号用的一套 Claude / Codex skill，加一个 Go 写的本地工具 `xhs`。它把运营一个号的循环拆成可以交给 agent 的步骤：
+给任何小红书图文账号用的 **12 个 Claude / Codex skill + 零依赖本地工具 `xhs`**。免费、MIT 开源，不登录账号、不联网、不上传、不要 API key。
+
+它把运营一个号的循环拆成可以交给 agent 的步骤：
 
 ```
 找选题 → 写笔记 → 去 AI 腔 → 发布前检查 → 出卡片图 → 【你在 App 里发】
@@ -13,6 +15,75 @@
 **什么都不会被自动发出去。** 这些 skill 只写、只读、只算。发布、回评论、回私信、改资料，都是你自己在 App 里做。
 
 ![示例笔记的 5 张卡片](docs/sample-preview.png)
+
+## 30 秒安装
+
+**最省事：把下面这段直接贴给 Claude Code（或 Codex）：**
+
+```
+https://github.com/venciallee/xiaohongshu-agent-skill
+
+帮我装这套小红书 skill 和 xhs 工具，装完跑一下 xhs version 确认可用。
+```
+
+**或者一行命令装完（自动下预编译二进制，不用装 Go）：**
+
+```bash
+# macOS / Linux（默认装 xhs + Claude Code skills；加 --codex 或 --all 可同时装 Codex）
+curl -fsSL https://raw.githubusercontent.com/venciallee/xiaohongshu-agent-skill/main/install.sh | bash
+```
+
+Windows（PowerShell）：
+
+```powershell
+irm https://raw.githubusercontent.com/venciallee/xiaohongshu-agent-skill/main/install.ps1 | iex
+```
+
+**或者在 Claude Code 里当插件装：**
+
+```
+/plugin marketplace add venciallee/xiaohongshu-agent-skill
+/plugin install xiaohongshu-agent
+```
+
+插件装完后补装一次本地工具 `xhs`（免装 Go）：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/venciallee/xiaohongshu-agent-skill/main/install.sh | bash -s -- --bin-only
+```
+
+<details>
+<summary>其他方式：源码编译 / 只用网页聊天版 Claude 或 ChatGPT</summary>
+
+**从源码编译（需要 Go 1.22+）：**
+
+```bash
+git clone https://github.com/venciallee/xiaohongshu-agent-skill.git && cd xiaohongshu-agent-skill
+(cd tool && go install .)                       # 装 xhs 到 $(go env GOPATH)/bin
+cp -r skills/xhs-* ~/.claude/skills/            # Claude Code
+cp -r skills/xhs-* ~/.codex/skills/             # Codex（可选）
+```
+
+不想全局装 `xhs`：用仓库里的 `bin/xhs`（本机有 Go 时自动编译，没 Go 时自动找已装的预编译二进制）。
+
+**没有 Claude Code / Codex，只在网页聊天里用：**
+
+把单个 `skills/xhs-*/SKILL.md`（比如 [`skills/xhs-note/SKILL.md`](skills/xhs-note/SKILL.md) 或 [`skills/xhs-human/SKILL.md`](skills/xhs-human/SKILL.md)）直接贴进对话框就能按流程用。会失去本地 `xhs` 工具（打分、去 AI 腔脚本、双列流检查、出卡片图），但方法框架照样有效。
+
+</details>
+
+> 只有最后一步渲染卡片 PNG（`xhs cards --render`）需要本机有 Chrome / Chromium / Edge；写稿、去 AI 腔、发布前检查、复盘都不需要浏览器。
+
+## 1 分钟先试跑（不用配账号）
+
+克隆仓库后，直接拿 `examples/` 里的示例跑四条命令，立刻看到效果：
+
+```bash
+xhs title examples/titles.sample.txt --keywords "Claude Code,CLAUDE.md,AI编程"   # 标题打分与一票否决
+xhs detect examples/ai-draft.sample.txt examples/human-draft.sample.txt         # 去 AI 腔前后打分对比
+xhs check examples/bad-post.json                                                # 双列流预览 + 合规拦截
+xhs cards examples/sample-post/post.json --render                               # 渲染上面的 5 张卡片图
+```
 
 ## 它是干什么的
 
@@ -37,7 +108,7 @@
 
 ### 工具 `xhs`
 
-只用 Go 标准库，不联网、不登录、不上传。所有命令都有 `--json` 输出。
+单个二进制，只用 Go 标准库，不联网、不登录、不上传。所有命令都有 `--json` 输出。
 
 ```
 写稿和把关   title  human  detect  check  cards
@@ -45,103 +116,56 @@
 loop 状态   init  status  pool  log  data  goal  review  exp
 ```
 
-## 怎么用
+## 看看它输出什么
 
-### 1. 安装
-
-需要 Go 1.22+；出卡片图需要本机有 Chrome / Chromium / Edge。
-
-```bash
-git clone https://github.com/venciallee/xiaohongshu-agent-skill.git && cd xiaohongshu-agent-skill
-(cd tool && go install .)                       # 装 xhs 到 $(go env GOPATH)/bin
-cp -r skills/xhs-* ~/.claude/skills/            # Claude Code
-cp -r skills/xhs-* ~/.codex/skills/             # Codex（可选）
-```
-
-或者在 Claude Code 里当插件装（`xhs` 仍然要按上面装一次）：
+**1. 标题打分与一票否决（`xhs title examples/titles.sample.txt --keywords "Claude Code,CLAUDE.md,AI编程"`）**：
 
 ```
-/plugin marketplace add venciallee/xiaohongshu-agent-skill
-/plugin install xiaohongshu-agent
+标题排序  ·  5 条
+==========================================================================
+->  74.0 强    Claude Code总说改好了？抄这段
+           句式 #1 直接抄   最弱：信息差（0 个反差 / 代价词，带问号）
+    63.2 可用  CLAUDE.md加这段，改完先跑测试
+           句式 - 未归类   最弱：信息差（0 个反差 / 代价词）
+    50.2 可用  AI说改好了却没跑测试？抄这段
+           句式 #1 直接抄   最弱：搜索词（没有你要的搜索词（Claude Code、CLAUDE.md、AI编程））
+    45.0 弱    全网最全AI编程保姆级教程合集
+           句式 #3 怎么用   最弱：信息差（0 个反差 / 代价词）
+           一票否决：极限词：最全、全网最。
+    36.6 弱    震惊！Anthropic新功能让程序员全失业，史上最强AI编程工具
+           句式 - 未归类   最弱：长度（33 / 20 字（标题想要 12-20，把搜索位用上））
+           一票否决：超过 20 字，发不出去。
+           一票否决：极限词：最强、史上最。
+           一票否决：标题党词：震惊。
 ```
 
-不想全局装 `xhs`：用仓库里的 `bin/xhs`，第一次运行会自动编译。
-
-### 2. 建账号配置
-
-```bash
-xhs init          # 在 ~/.xiaohongshu 生成 voice.md / sources.md / goal.json / topic.json / house.json
-```
-
-| 文件 | 填什么 | 必填 |
-| --- | --- | --- |
-| `voice.md` | 写给谁、领域、选题类型、语气、节奏、不能碰的 | 是 |
-| `sources.md` | 去哪找选题、读者在哪说话 | 是 |
-| `goal.json` | 目标（比如 10 万粉）、多久复盘一次、「没起色」怎么算 | 是 |
-| `topic.json` | 选题打分表和及格线 | 否，有默认 |
-| `house.json` | 卡片张数、话题数、身份句、卡片配色字体、领域搜索词 | 否，有默认 |
-
-不想手填 voice.md：把三篇你自己满意的旧笔记发给 Claude，说「照这些写我的 voice.md」。
-
-有对应的领域包就启用它（目前有 `packs/ai-tech`）：
-
-```bash
-mkdir -p ~/.xiaohongshu/data && cp packs/ai-tech/titles.json ~/.xiaohongshu/data/
-```
-
-状态目录默认 `~/.xiaohongshu`，用 `XHS_HOME` 换。一个目录对应一个账号。
-
-### 3. 写第一篇
-
-直接对 Claude 说：
-
-- 「分析一下我的读者」→ `xhs-audience`
-- 「今天写什么」→ `xhs-topic`，给 3 个候选
-- 「写候选 1」→ `xhs-note`，交付卡片图、3 个标题、正文、话题、置顶评论
-- 你在 App 里发完，说「发了」→ 记进发布记录，并告诉你几时该记数据
-
-### 4. 跑成 loop
-
-```bash
-xhs status        # 现在该做什么：记数据？复盘？写稿？深度诊断？
-```
-
-`xhs status --json` 是给编排器的入口：每次启动先跑它，按 `next` 往下做，不依赖对话记忆。两个定时任务（每天出稿 + 每 N 天复盘）就能把整个循环跑起来。完整的参考流程、闸门和 prompt 骨架见 [docs/loop.md](docs/loop.md)，状态文件格式见 [docs/contract.md](docs/contract.md)。
-
-### 看看它输出什么
-
-**`xhs status`**（一个模拟账号，发了两周）：
+**2. 中文去 AI 腔前后对比（`xhs detect examples/ai-draft.sample.txt examples/human-draft.sample.txt`）**：
 
 ```
-状态  ·  2026-11-26 11:30
-  目标      668 / 10.0万，每天 +12.0，预计 2049-07-26
-  已发      12 篇，今天 0 篇；草稿 0 篇
-  复盘      上次 2026-11-26 11:24，连续没起色 4 / 3 次
-  实验      0 个在跑；选题池 2 个候选
+AI 腔自检（读者视角）  -  ai-draft.sample.txt
+==================================================================
+  句长起伏   ####################....  81.3
+  具体度     ########................  32.3    0 个数字、3 个工具名/英文词，每百字 1.6
+  套话密度   ........................   0.0    12 处套话（值得注意的是、众所周知、至关重要、赋能……）
+  格式指纹   ........................   0.0    1 个破折号、1 处 Markdown
+  口语感     ########................  35.0    5 处句式套路（「这不仅仅是……更是……」、模板式结尾三件套）
+------------------------------------------------------------------
+  总分       ####....................  17.8   FLAGGED
 
-下一步
-  1. capture_data        5 个数据点到时间了：n0@168h、n1@168h、n2@168h、n3@168h、n6@48h
-  2. deep_diagnosis      连续 4 次复盘没起色（近期观看中位数 -1%，近期涨粉率 +0%，每天涨粉 +0%）。
-                         别再逐篇小修：重做读者分析、重跑对标，只提一个原因一个实验
-  3. start_experiment    没有在跑的实验：数据只在积累，没在验证任何东西
-  4. write_today         今天还没有稿子；选题池里有 2 个候选
-  5. refresh_audience    没有 audience.md：选题里的「有人搜」只能凭感觉
+AI 腔自检（读者视角）  -  human-draft.sample.txt
+==================================================================
+  句长起伏   ##################......  73.1
+  具体度     ######################## 100.0    3 个数字、8 个工具名/英文词、4 处命令/引用
+  套话密度   ######################## 100.0    0 处套话
+  格式指纹   ######################## 100.0    0 个破折号、0 处 Markdown
+  口语感     #################.......  70.2    0 处句式套路
+------------------------------------------------------------------
+  总分       ####################....  81.3   PASS
+
+  17.8 FLAGGED  ->  81.3 PASS   (+63.5)
 ```
 
-**`xhs exp show`**：一次只改一个变量，够篇数再读数，成立的写进 playbook：
-
-```
-实验 E1  ·  open
-  假设      第2张就给可复制内容，收藏率能高过中位数
-  实验组    5 篇已挂，5 篇可比，中位数 30.4%
-  对照      6 篇（没挂实验的笔记），中位数 19.4%
-  读数      支持假设：实验组收藏率中位数是对照的 1.57 倍，AUC 1.00。
-
-$ xhs exp close E1 --result supported --rule "能复制的内容放第 2 张卡"
-已追加到 playbook.md
-```
-
-**`xhs check`**：一篇刻意写坏的笔记（`examples/bad-post.json`）：
+**3. 发布前双列流预览与合规检查（`xhs check examples/bad-post.json`）**：
 
 ```
   双列流里大概长这样（示意）
@@ -165,7 +189,36 @@ $ xhs exp close E1 --result supported --rule "能复制的内容放第 2 张卡"
   结论  FIX
 ```
 
-**`xhs review`**：和本账号自己的中位数比，从漏斗前面往后找第一个掉下去的环节：
+**4. 跑成 loop 的调度入口（`xhs status`）**：
+
+```
+状态  ·  2026-11-26 11:30
+  目标      668 / 10.0万，每天 +12.0，预计 2049-07-26
+  已发      12 篇，今天 0 篇；草稿 0 篇
+  复盘      上次 2026-11-26 11:24，连续没起色 4 / 3 次
+  实验      0 个在跑；选题池 2 个候选
+
+下一步
+  1. capture_data        5 个数据点到时间了：n0@168h、n1@168h、n2@168h、n3@168h、n6@48h
+  2. deep_diagnosis      连续 4 次复盘没起色（近期观看中位数 -1%，近期涨粉率 +0%，每天涨粉 +0%）。
+                         别再逐篇小修：重做读者分析、重跑对标，只提一个原因一个实验
+  3. start_experiment    没有在跑的实验：数据只在积累，没在验证任何东西
+  4. write_today         今天还没有稿子；选题池里有 2 个候选
+  5. refresh_audience    没有 audience.md：选题里的「有人搜」只能凭感觉
+```
+
+**5. 单变量实验账本（`xhs exp show`）与漏斗复盘（`xhs review`）**：
+
+```
+实验 E1  ·  open
+  假设      第2张就给可复制内容，收藏率能高过中位数
+  实验组    5 篇已挂，5 篇可比，中位数 30.4%
+  对照      6 篇（没挂实验的笔记），中位数 19.4%
+  读数      支持假设：实验组收藏率中位数是对照的 1.57 倍，AUC 1.00。
+
+$ xhs exp close E1 --result supported --rule "能复制的内容放第 2 张卡"
+已追加到 playbook.md
+```
 
 ```
 诊断（和本账号中位数比）
@@ -179,6 +232,49 @@ $ xhs exp close E1 --result supported --rule "能复制的内容放第 2 张卡"
 ```
 
 （示例数据都是编的，见 `examples/`。示例笔记是 AI 编程领域的，只是一个例子。）
+
+## 用在自己的号上
+
+### 1. 建账号配置
+
+```bash
+xhs init          # 在 ~/.xiaohongshu 生成 voice.md / sources.md / goal.json / topic.json / house.json
+```
+
+| 文件 | 填什么 | 必填 |
+| --- | --- | --- |
+| `voice.md` | 写给谁、领域、选题类型、语气、节奏、不能碰的 | 是 |
+| `sources.md` | 去哪找选题、读者在哪说话 | 是 |
+| `goal.json` | 目标（比如 10 万粉）、多久复盘一次、「没起色」怎么算 | 是 |
+| `topic.json` | 选题打分表和及格线 | 否，有默认 |
+| `house.json` | 卡片张数、话题数、身份句、卡片配色字体、领域搜索词 | 否，有默认 |
+
+不想手填 `voice.md`：把三篇你自己满意的旧笔记发给 Claude，说「照这些写我的 voice.md」。
+
+有对应的领域包就启用它（目前有 `packs/ai-tech`）：
+
+```bash
+mkdir -p ~/.xiaohongshu/data && cp packs/ai-tech/titles.json ~/.xiaohongshu/data/
+```
+
+状态目录默认 `~/.xiaohongshu`，用 `XHS_HOME` 换。一个目录对应一个账号。
+
+### 2. 写第一篇
+
+直接对 Claude 说：
+
+- 「分析一下我的读者」→ `xhs-audience`
+- 「今天写什么」→ `xhs-topic`，给 3 个候选
+- 「写候选 1」→ `xhs-note`，交付卡片图、3 个标题、正文、话题、置顶评论
+- 你在 App 里发完，说「发了」→ 记进发布记录，并告诉你几时该记数据
+
+### 3. 跑成 loop
+
+```bash
+xhs status        # 现在该做什么：记数据？复盘？写稿？深度诊断？
+```
+
+`xhs status --json` 是给编排器的入口：每次启动先跑它，按 `next` 往下做，不依赖对话记忆。两个定时任务（每天出稿 + 每 N 天复盘）就能把整个循环跑起来。完整的参考流程、闸门和 prompt 骨架见 [docs/loop.md](docs/loop.md)，状态文件格式见 [docs/contract.md](docs/contract.md)。
 
 ## 为什么这样设计
 
@@ -217,6 +313,7 @@ $ xhs exp close E1 --result supported --rule "能复制的内容放第 2 张卡"
 ## 文件
 
 ```
+install.sh / install.ps1       一键安装脚本（免装 Go，支持 macOS / Linux / Windows）
 skills/xhs-*/SKILL.md          12 个 skill（每个开头都有「读 / 写」表）
 skills/xhs-profile/rubric.json 主页 100 分评分表
 tool/                          xhs 的 Go 源码（标准库，无依赖）和测试
@@ -224,8 +321,9 @@ tool/data/                     内置数据：去 AI 腔词库、18 个标题句
 packs/<领域>/                  领域包
 docs/contract.md               状态文件格式、命令约定、xhs status 的动作表
 docs/loop.md                   参考 loop：定时任务、闸门、prompt 骨架
-examples/                      示例笔记、坏笔记、对标和复盘的示例表
-bin/xhs                        启动器：第一次运行自动编译
+examples/                      示例笔记、坏笔记、标题与去 AI 腔对比样例、对标和复盘表
+bin/xhs                        启动器（有 Go 自动编译，无 Go 自动找预编译二进制）
+.github/workflows/             CI 测试与多平台 Release 自动构建
 ```
 
 ## License
